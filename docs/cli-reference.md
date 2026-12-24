@@ -1,7 +1,7 @@
 # CLI Reference
 
 **Status:** Active
-**Last Updated:** 2026-09-05
+**Last Updated:** 2026-12-03
 
 Complete command reference for the `notebooklm` CLI—providing full programmatic access to all NotebookLM features, including capabilities not exposed in the web UI.
 
@@ -420,6 +420,8 @@ embedded in the request, event, or outcome types.
 | `mind-map` | - | `--kind [interactive\|note-backed]`, `--instructions TEXT` *(no `--wait` / `--timeout` / `--interval` / `--retry` / `--prompt-file`)* | `generate mind-map --kind interactive` |
 | `report [description]` | Instructions | `--format [briefing-doc\|study-guide\|blog-post\|custom]`, `--append TEXT` (no effect with `--format custom`) | `generate report --format study-guide` |
 
+> **Data Table availability.** NotebookLM Studio no longer supports creating new Data Tables. `generate data-table` warns when you request creation. Use `notebooklm ask` to request CSV text from your sources. Existing Studio tables can still be exported with `notebooklm download data-table`. [Troubleshooting](troubleshooting.md#studio-data-table-returns-invalid-argument)
+
 > **Two kinds of mind map (issue #1256).** NotebookLM has two distinct mind-map objects. `generate mind-map --kind interactive` (the default) builds the **interactive** kind — a studio artifact (the one the web app now creates) that is polled to completion. `generate mind-map --kind note-backed` builds the **note-backed** kind — a JSON node tree stored as a note, generated synchronously. Both produce the same `{mind_map, note_id, kind}` output, appear in `artifact list --type mind-map`, and download via `download mind-map`. `--instructions` is a free-text prompt that steers generation: the interactive kind applies it reliably (it travels in the `CREATE_ARTIFACT` prompt slot the server honors and that `artifact get-prompt` reads back); the note-backed kind passes it through to `GENERATE_MIND_MAP`, but the server may not always act on it.
 
 ### Artifact Commands (`notebooklm artifact <cmd>`)
@@ -448,7 +450,7 @@ All `artifact` subcommands also accept `-n/--notebook ID`.
 > - **`artifact poll <task_id>`** — single non-blocking status check. Pass the raw `task_id` returned by `notebooklm generate <type>` straight through. `poll` does **not** prefix-match against `artifact list`, so it works *immediately* after a `generate` call returns, before the artifact has appeared in any list response.
 > - **`artifact wait <artifact_id>`** — blocks (with exponential backoff) until the artifact is `completed`, `failed`, or `--timeout` elapses. Accepts a full UUID **or a unique prefix** that resolves against `artifact list` via the standard partial-ID resolver.
 >
-> Rule of thumb: **just generated something? use `poll`.** **Found it in `artifact list`? use `wait`.** You can pass the same string to both — the kind label is about lifecycle stage, not about a different identifier format.
+> Pass the same `-n/--notebook` to `generate`, `artifact poll`, `artifact wait`, and `artifact list`. A notebook selected with `-n` applies only to that command. Without it, the CLI uses `NOTEBOOKLM_NOTEBOOK` or the notebook selected by `notebooklm use`. Studio generation JSON returns the resolved `notebook_id` together with `task_id`. Poll and wait JSON report the `notebook_id` they checked. If `poll` reports `not_found` or `wait` times out while `list` shows the artifact, compare the notebook IDs first.
 
 > **`artifact retry <artifact_id>`** re-runs generation for a *failed* artifact in place (the web UI "Retry" button) — the artifact is not deleted first and the same ID is preserved. Accepts a full UUID or a unique prefix. By default it kicks off the retry and returns immediately (`Retry started: <id>`); pass `--wait` to block until the retried generation reaches a terminal state. A synchronous refusal (rate limit / quota / not-retryable) exits non-zero with a typed error rather than reporting a started task. A retry may itself fail again provider-side, in which case you can run `artifact retry` again against the same ID.
 
@@ -915,7 +917,7 @@ notebooklm auth check --json
 **Checks performed:**
 1. Storage file exists and is readable
 2. JSON structure is valid
-3. Required cookies (`SID` + `__Secure-1PSIDTS`) are present (the Tier 1 `MINIMUM_REQUIRED_COOKIES` set). The loader also evaluates the warning-only secondary-binding check — `OSID`, or `APISID`+`SAPISID` together with bare `LSID` — but `auth check` does not mark a Tier 2 warning as failure; see [auth-cookie-lifecycle.md](auth-cookie-lifecycle.md#33-empirical-cookie-requirements)
+3. Required cookies are present: `SID`, plus `__Secure-1PSIDTS` unless the secondary-binding check passes with unexpired cookies — `OSID`, or `APISID`+`SAPISID` together with bare `LSID` (#2534). When `__Secure-1PSIDTS` is present without the binding, `auth check` does not mark that Tier 2 warning as failure; see [auth-cookie-lifecycle.md](auth-cookie-lifecycle.md#33-empirical-cookie-requirements)
 4. Cookie domains are correct (.google.com vs regional)
 5. (With `--test`) Token fetch succeeds
 
@@ -1389,11 +1391,11 @@ notebooklm generate audio -s src_abc -s src_def
 
 # JSON output for scripting/automation
 notebooklm generate audio --json
-# Output: {"task_id": "abc123...", "status": "pending"}
+# Output: {"task_id": "abc123...", "notebook_id": "nb456...", "status": "pending"}
 
 # Queue audio for later without waiting
 notebooklm generate audio --later --json
-# {"task_id": "...", "status": "scheduled"}
+# {"task_id": "...", "notebook_id": "nb456...", "status": "scheduled"}
 
 # Read long instructions from a file
 notebooklm generate audio --prompt-file instructions.txt --format debate
@@ -1585,11 +1587,12 @@ notebooklm artifact delete art123 -y --json
 notebooklm artifact export art123 --title "Climate briefing" --type docs
 
 # Poll a task immediately after a generate call returns
-notebooklm generate audio --json   # -> { "task_id": "task_abc...", "status": "..." }
-notebooklm artifact poll task_abc
+notebooklm generate audio -n nb456 --json
+# Use task_id and notebook_id from the JSON in the next command.
+notebooklm artifact poll task_abc -n nb456
 
 # Block until the artifact finishes (or 600s elapses)
-notebooklm artifact wait art123 --timeout 600 --json
+notebooklm artifact wait task_abc -n nb456 --timeout 600 --json
 
 # Retry a failed artifact in place (UI "Retry"); --wait blocks until terminal
 notebooklm artifact retry art123 --wait
@@ -2184,7 +2187,7 @@ When using this CLI programmatically:
    - `mind-map`: Synchronous, completes instantly (no `--wait` option)
    - All others: Return immediately with task ID (default: `--no-wait`)
 
-   Avoid `--wait` for LLM agents—all async operations can take minutes to 30+ minutes. Use `artifact wait <id>` in a background task or inform the user to check back later. Long-waits (`generate <kind> --wait`, `artifact wait`, `source wait`) honor SIGINT cleanly: Ctrl-C exits `130` with a `"Resume with: notebooklm artifact poll <task_id>"` hint (or `notebooklm source wait <id>` on the source path) instead of a Python traceback. Under `--json` the cancellation surfaces as `{"error": true, "code": "CANCELLED", "resume_hint": "..."}`.
+   Avoid `--wait` for LLM agents—all async operations can take minutes to 30+ minutes. Use `artifact wait <id> -n <notebook_id>` in a background task or inform the user to check back later. Ctrl-C exits `130` and prints a resume hint. For artifacts, it uses `notebooklm artifact poll <task_id> -n <notebook_id>`. For sources, it uses `notebooklm source wait <id>`. Under `--json` the cancellation surfaces as `{"error": true, "code": "CANCELLED", "resume_hint": "..."}`.
 
 3. **Partial IDs work**: `notebooklm use abc` matches any notebook ID starting with "abc". The same prefix-match resolves `-n/--notebook`, `-s/--source`, and `-a/--artifact` arguments across the CLI.
 

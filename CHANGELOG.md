@@ -7,7 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-12-03
+
 ### Added
+
+- **MCP source search and read-only mode (#2545).** Use `source_search` to find
+  relevant passages in a notebook's indexed sources. Start the server with
+  `notebooklm-mcp --read-only` to expose only read-only tools.
+
+- **Notebook toolset preferences (#2546).** Python callers can read a
+  notebook's Connected Apps preferences with `notebooks.get_toolset_preferences()`
+  on Web.
+
+- **Unresolved citation signal (#2563).** `AskResult.unresolved_citation_count`
+  counts raw `[cite: N]` markers in answers with no source references. The MCP,
+  REST, and `ask --json` envelopes carry this heuristic as `unresolved_citations`.
+  Text `ask` preserves the markers and warns when they appear without source
+  references. `--save-as-note` warns that the plain-text note keeps them.
 
 - **Chat answer states (#2541).** `chat.get_history_turns()` exposes message
   status, UTC timestamp, empty-answer reason, and the web UI's stale-answer
@@ -56,6 +72,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `notebooklm skill package` now archives the whole directory (`SKILL.md` +
   `references/` + `scripts/`, with `scripts/*` kept executable) instead of
   just `SKILL.md`; `--json` `entries` lists every archived path.
+
+### Fixed
+
+- **Web Studio creation errors (#2572, #2582).** Rejected creation requests now
+  surface the server's error. The Python API and CLI warn that Studio no longer
+  supports creating new Data Tables. Use `notebooklm ask` to request CSV text or
+  `download data-table` to export an existing Studio table.
+
+- **MCP chat configuration (#2561).** Notebook details include the current
+  chat settings, and the chat configuration tool rejects blank custom goals.
+
+- **Android file uploads (#2547).** Filenames that need escaping no longer
+  produce invalid upload headers.
+
+- **Browser OAuth capture (#2527).** Closing the sign-in tab no longer discards
+  a successfully captured OAuth token.
+
+- **Interactive login waits for sign-in after session expiry (#2579).** When
+  Google rejects a persistent browser session that still has a `SID` cookie,
+  `notebooklm login` opens Google sign-in and preserves saved authentication
+  if sign-in fails or times out.
+
+- **Sessions without `__Secure-1PSIDTS` are no longer rejected locally (#2534).**
+  A session with `SID` and a complete secondary binding (`OSID`, or `APISID`,
+  `SAPISID` and `LSID`) authenticates without that cookie, so a failed or refused
+  `RotateCookies` request no longer ends in `Missing required cookies:
+  __Secure-1PSIDTS`, and `auth import-cookies`, `auth check` and `doctor` accept
+  such a session. The cookie is still required when the binding is incomplete or
+  its cookies have expired.
+
+### Security
+
+- Updated locked dependencies to address reported vulnerabilities (#2581).
 
 ## [0.8.6] - 2026-10-28
 
@@ -3053,7 +3102,8 @@ This is the initial public release of `notebooklm-py`. While core functionality 
 - **Authentication expiry**: CSRF tokens expire after some time. Re-run `notebooklm login` if you encounter auth errors.
 - **Large file uploads**: Files over 50MB may fail or timeout. Split large documents if needed.
 
-[Unreleased]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.6...HEAD
+[Unreleased]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.7...HEAD
+[0.8.7]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.6...v0.8.7
 [0.8.6]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.5...v0.8.6
 [0.8.5]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.4...v0.8.5
 [0.8.4]: https://github.com/teng-lin/notebooklm-py/compare/v0.8.3...v0.8.4
