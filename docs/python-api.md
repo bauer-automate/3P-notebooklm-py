@@ -1,7 +1,7 @@
 # Python API Reference
 
 **Status:** Active
-**Last Updated:** 2026-09-06
+**Last Updated:** 2026-12-03
 
 Complete reference for the `notebooklm` Python library.
 
@@ -697,6 +697,12 @@ resumable HTTP upload starts. If session setup or the combined upload/finalize
 request then fails, the source row is **retained** — the client never deletes it
 automatically.
 
+For Web uploads, a successful HTTP status must come with a final resumable
+upload status and no application error envelope. When the response leaves
+finalization unconfirmed, the error carries `unconfirmed=True` and the
+registered source ID so callers can inspect it before retrying. Source
+processing can continue after the upload is acknowledged.
+
 The failure is raised as **its own type, unwrapped**: `AuthError` on an expired
 session, `RateLimitError` on a 429, `ServerError` on a 5xx, `NetworkError` on a
 dropped connection, `ValidationError` on a rejected file, or a bare
@@ -1291,6 +1297,7 @@ async with NotebookLMClient.from_storage(rate_limit_max_retries=0) as client:
 | `get_summary(notebook_id)` | `notebook_id: str` | `str` | Get raw summary text |
 | `get_share_url(notebook_id, artifact_id=None)` | `notebook_id: str, str \| None` | `str` | Get a share URL |
 | `suggest_next_steps(notebook_id, *, source_ids=None)` | `str, list[str] \| None` | `list[NextStepSuggestion]` | Grounded follow-up **questions** for the notebook (`NextStepSuggestions`) — the block a chat answer carries as `AskResult.next_steps`, without needing a prior conversation. `source_ids=None` lets the server use all sources (no `GET_NOTEBOOK` round-trip). Distinct from `suggest_prompts`, which returns `(title, prompt)` steering pairs. |
+| `get_toolset_preferences(notebook_id)` | `notebook_id: str` | `list[ToolsetPreference]` | Read per-notebook Connected Apps / toolset preferences (`ToolManagementService.ListNotebookToolsetPreferences` / `EEr8Nb`), such as `google-drive` (`("Search Drive", "Read Drive file")`). Web-only; Android raises `UnsupportedOperationError`. |
 | `remove_from_recent(notebook_id)` | `notebook_id: str` | `None` | Remove from recently viewed |
 | `get_raw(notebook_id)` | `notebook_id: str` | `Any` | Get raw API response data. Web: batchexecute list. Android: known-field **dict** (`message_to_known_dict`), not a protobuf message. See [Web vs Android inventory](web-android-public-behavior.md). |
 
@@ -1574,7 +1581,7 @@ remaining `FOUND`; only a no-hit needs complete reads to become `MISSING`.
 | `generate_flashcards(...)` | See below | `GenerationStatus` | Generate flashcards |
 | `generate_slide_deck(...)` | See below | `GenerationStatus` | Generate slide deck |
 | `generate_infographic(...)` | See below | `GenerationStatus` | Generate infographic |
-| `generate_data_table(...)` | See below | `GenerationStatus` | Generate data table |
+| `generate_data_table(...)` | See below | `GenerationStatus` | Warns that Studio no longer supports creating new Data Tables |
 | `generate_mind_map(...)` | See below | `MindMapResult` | Generate a note-backed mind map and persist it as a note; use attribute access (`result.mind_map`, `result.note_id`) |
 | `revise_slide(notebook_id, artifact_id, slide_index, prompt)` | `str, str, int, str` | `GenerationStatus` | Revise one slide in a completed slide deck |
 | `suggest_reports(notebook_id)` | `str` | `list[ReportSuggestion]` | Return suggested report formats/prompts for a notebook |
@@ -3253,6 +3260,14 @@ class AskResult:
     answer_document: StructuredDocument  # The answer's own parsed document (#2120)
     turn_key: ConversationTurnKey | None  # Backend key for THIS turn (#2122)
     next_steps: list[NextStepSuggestion]  # Backend-suggested follow-ups (#2119)
+
+    @property
+    def unresolved_citation_count(self) -> int: ...
+
+    # Heuristic count of raw [cite: N] markers in `answer` when `references`
+    # is empty, as seen in #2563. Quoted markers can also contribute. Returns
+    # zero if there are source references. Exposed as `unresolved_citations`
+    # in the MCP / REST / `ask --json` envelopes.
 
 
 @dataclass(frozen=True)

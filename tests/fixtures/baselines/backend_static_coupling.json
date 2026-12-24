@@ -1274,7 +1274,7 @@
     },
     {
       "kind": "from",
-      "lineno": 26,
+      "lineno": 27,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.notebooks",
@@ -1283,7 +1283,7 @@
     },
     {
       "kind": "from",
-      "lineno": 27,
+      "lineno": 28,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.notebooks",
@@ -1958,7 +1958,7 @@
     },
     {
       "kind": "from",
-      "lineno": 24,
+      "lineno": 25,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -1967,7 +1967,7 @@
     },
     {
       "kind": "from",
-      "lineno": 25,
+      "lineno": 26,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -1976,7 +1976,7 @@
     },
     {
       "kind": "from",
-      "lineno": 26,
+      "lineno": 27,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -1985,7 +1985,7 @@
     },
     {
       "kind": "from",
-      "lineno": 27,
+      "lineno": 28,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -1994,7 +1994,7 @@
     },
     {
       "kind": "from",
-      "lineno": 28,
+      "lineno": 29,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2003,7 +2003,7 @@
     },
     {
       "kind": "from",
-      "lineno": 29,
+      "lineno": 30,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2012,7 +2012,7 @@
     },
     {
       "kind": "from",
-      "lineno": 30,
+      "lineno": 31,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2021,7 +2021,7 @@
     },
     {
       "kind": "from",
-      "lineno": 31,
+      "lineno": 32,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2030,7 +2030,7 @@
     },
     {
       "kind": "from",
-      "lineno": 32,
+      "lineno": 33,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2039,7 +2039,7 @@
     },
     {
       "kind": "from",
-      "lineno": 38,
+      "lineno": 39,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2048,7 +2048,7 @@
     },
     {
       "kind": "from",
-      "lineno": 47,
+      "lineno": 48,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._android.upload",
@@ -2057,7 +2057,7 @@
     },
     {
       "kind": "from",
-      "lineno": 541,
+      "lineno": 568,
       "scope": "AndroidUploadPipeline._client_factory",
       "scope_kind": "function",
       "source": "notebooklm._android.upload",
@@ -2066,7 +2066,7 @@
     },
     {
       "kind": "from",
-      "lineno": 1321,
+      "lineno": 1348,
       "scope": "AndroidUploadPipeline._finalize_worker",
       "scope_kind": "function",
       "source": "notebooklm._android.upload",
@@ -2282,7 +2282,7 @@
     },
     {
       "kind": "from",
-      "lineno": 196,
+      "lineno": 197,
       "scope": "_check_auth",
       "scope_kind": "function",
       "source": "notebooklm._app.doctor",
@@ -2291,7 +2291,7 @@
     },
     {
       "kind": "from",
-      "lineno": 390,
+      "lineno": 393,
       "scope": "run_checks",
       "scope_kind": "function",
       "source": "notebooklm._app.doctor",
@@ -3308,7 +3308,7 @@
     },
     {
       "kind": "from",
-      "lineno": 41,
+      "lineno": 42,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3317,7 +3317,7 @@
     },
     {
       "kind": "from",
-      "lineno": 42,
+      "lineno": 43,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3326,7 +3326,7 @@
     },
     {
       "kind": "from",
-      "lineno": 58,
+      "lineno": 59,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3335,7 +3335,7 @@
     },
     {
       "kind": "from",
-      "lineno": 78,
+      "lineno": 79,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._artifacts",
@@ -3344,7 +3344,7 @@
     },
     {
       "kind": "from",
-      "lineno": 114,
+      "lineno": 115,
       "scope": "__getattr__",
       "scope_kind": "function",
       "source": "notebooklm._artifacts",
@@ -3380,7 +3380,7 @@
     },
     {
       "kind": "from",
-      "lineno": 10,
+      "lineno": 11,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._auth.cookie_policy",
@@ -3524,7 +3524,7 @@
     },
     {
       "kind": "from",
-      "lineno": 306,
+      "lineno": 301,
       "scope": "_resolve_recovery_path",
       "scope_kind": "function",
       "source": "notebooklm._auth.psidts_recovery",
@@ -4496,7 +4496,7 @@
     },
     {
       "kind": "from",
-      "lineno": 244,
+      "lineno": 266,
       "scope": "Notebook.from_api_response",
       "scope_kind": "function",
       "source": "notebooklm._types.notebooks",
@@ -5558,7 +5558,7 @@
     },
     {
       "kind": "from",
-      "lineno": 63,
+      "lineno": 66,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.notebooks",
@@ -6197,7 +6197,7 @@
     },
     {
       "kind": "from",
-      "lineno": 161,
+      "lineno": 163,
       "scope": "decode_notebook",
       "scope_kind": "function",
       "source": "notebooklm._web.rows.notebooks",
@@ -6206,8 +6206,17 @@
     },
     {
       "kind": "from",
-      "lineno": 162,
+      "lineno": 164,
       "scope": "decode_notebook",
+      "scope_kind": "function",
+      "source": "notebooklm._web.rows.notebooks",
+      "target": "notebooklm._types.notebooks",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 500,
+      "scope": "decode_toolset_preferences",
       "scope_kind": "function",
       "source": "notebooklm._web.rows.notebooks",
       "target": "notebooklm._types.notebooks",
@@ -6710,7 +6719,7 @@
     },
     {
       "kind": "from",
-      "lineno": 29,
+      "lineno": 30,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources._upload_decode",
@@ -7214,7 +7223,7 @@
     },
     {
       "kind": "from",
-      "lineno": 110,
+      "lineno": 111,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources.upload",
@@ -7223,7 +7232,7 @@
     },
     {
       "kind": "from",
-      "lineno": 111,
+      "lineno": 112,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.sources.upload",
@@ -7232,7 +7241,7 @@
     },
     {
       "kind": "from",
-      "lineno": 270,
+      "lineno": 271,
       "scope": "SourceUploadPipeline._client_factory",
       "scope_kind": "function",
       "source": "notebooklm._web.sources.upload",
@@ -7241,7 +7250,7 @@
     },
     {
       "kind": "from",
-      "lineno": 1128,
+      "lineno": 1129,
       "scope": "SourceUploadPipeline.upload_file_streaming._do_finalize",
       "scope_kind": "function",
       "source": "notebooklm._web.sources.upload",
@@ -8186,7 +8195,7 @@
     },
     {
       "kind": "from",
-      "lineno": 25,
+      "lineno": 26,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.wire.decoder",
@@ -8195,7 +8204,7 @@
     },
     {
       "kind": "from",
-      "lineno": 26,
+      "lineno": 27,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm._web.wire.decoder",
@@ -9806,7 +9815,7 @@
     },
     {
       "kind": "from",
-      "lineno": 30,
+      "lineno": 31,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.__main__",
@@ -10166,7 +10175,7 @@
     },
     {
       "kind": "from",
-      "lineno": 195,
+      "lineno": 229,
       "scope": "create_server._default_factory",
       "scope_kind": "function",
       "source": "notebooklm.mcp.server",
@@ -10553,7 +10562,7 @@
     },
     {
       "kind": "from",
-      "lineno": 29,
+      "lineno": 30,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10562,7 +10571,7 @@
     },
     {
       "kind": "from",
-      "lineno": 30,
+      "lineno": 31,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10571,7 +10580,7 @@
     },
     {
       "kind": "from",
-      "lineno": 31,
+      "lineno": 32,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10580,7 +10589,7 @@
     },
     {
       "kind": "from",
-      "lineno": 32,
+      "lineno": 33,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10589,7 +10598,7 @@
     },
     {
       "kind": "from",
-      "lineno": 33,
+      "lineno": 34,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.meta",
@@ -10918,6 +10927,24 @@
       "scope_kind": "module",
       "source": "notebooklm.mcp.tools.sources_playbooks",
       "target": "notebooklm._app.views",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 16,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm.mcp.tools.sources_search",
+      "target": "notebooklm._app.serialize",
+      "type_only": false
+    },
+    {
+      "kind": "from",
+      "lineno": 17,
+      "scope": null,
+      "scope_kind": "module",
+      "source": "notebooklm.mcp.tools.sources_search",
+      "target": "notebooklm.exceptions",
       "type_only": false
     },
     {
@@ -11867,7 +11894,7 @@
     },
     {
       "kind": "from",
-      "lineno": 139,
+      "lineno": 140,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11876,7 +11903,7 @@
     },
     {
       "kind": "from",
-      "lineno": 140,
+      "lineno": 141,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11885,7 +11912,7 @@
     },
     {
       "kind": "from",
-      "lineno": 150,
+      "lineno": 151,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11894,7 +11921,7 @@
     },
     {
       "kind": "from",
-      "lineno": 151,
+      "lineno": 152,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11903,7 +11930,7 @@
     },
     {
       "kind": "from",
-      "lineno": 162,
+      "lineno": 163,
       "scope": null,
       "scope_kind": "module",
       "source": "notebooklm.types",
@@ -11922,31 +11949,31 @@
   ],
   "subsystems": {
     "android": {
-      "lines": 16825,
+      "lines": 16863,
       "modules": 56
     },
     "app": {
-      "lines": 14650,
+      "lines": 14715,
       "modules": 47
     },
     "auth": {
-      "lines": 13897,
+      "lines": 13943,
       "modules": 33
     },
     "cli": {
-      "lines": 23281,
+      "lines": 23331,
       "modules": 76
     },
     "mcp": {
-      "lines": 12224,
-      "modules": 42
+      "lines": 12380,
+      "modules": 43
     },
     "root": {
-      "lines": 28564,
+      "lines": 28636,
       "modules": 94
     },
     "rpc": {
-      "lines": 387,
+      "lines": 390,
       "modules": 3
     },
     "runtime": {
@@ -11958,22 +11985,22 @@
       "modules": 21
     },
     "types": {
-      "lines": 5835,
+      "lines": 5878,
       "modules": 18
     },
     "web": {
-      "lines": 34072,
+      "lines": 34300,
       "modules": 97
     }
   },
   "summary": {
-    "authored_lines": 156918,
-    "authored_modules": 498,
+    "authored_lines": 157619,
+    "authored_modules": 499,
     "class_local_edges": 0,
-    "cross_subsystem_edges": 1313,
+    "cross_subsystem_edges": 1316,
     "dynamic_import_calls": 10,
-    "function_local_edges": 97,
-    "module_level_edges": 1216,
+    "function_local_edges": 98,
+    "module_level_edges": 1218,
     "type_only_edges": 140
   },
   "version": 1
