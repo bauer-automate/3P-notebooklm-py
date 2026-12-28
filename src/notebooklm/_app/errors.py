@@ -233,6 +233,11 @@ def unconfirmed_hint(exc: BaseException) -> str:
     """Return operation-aware recovery guidance for an uncertain write."""
     metadata = getattr(exc, "operation_metadata", None)
     operation = None if metadata is None else metadata.operation
+    if metadata is not None and metadata.stage == "upload_finalize" and metadata.source_id:
+        return (
+            f"Check source {metadata.source_id} in the notebook before retrying. "
+            "The upload may already have completed."
+        )
     if operation is not None and operation.startswith("sharing."):
         return (
             "Inspect the notebook's current sharing permissions before retrying. "
@@ -284,6 +289,22 @@ def is_retriable(category: ErrorCategory) -> bool:
     :func:`classify`) can read the same flag without re-deriving it.
     """
     return category in _RETRIABLE_CATEGORIES
+
+
+def is_artifact_create_argument_rejection(error: NotebookLMError) -> bool:
+    """Return whether the server definitively rejected an artifact create as invalid."""
+    if (
+        not isinstance(error, RPCError)
+        or normalize_grpc_status(error.rpc_code) is not GrpcStatusCode.INVALID_ARGUMENT
+    ):
+        return False
+    metadata = error.operation_metadata
+    return (
+        metadata is not None
+        and metadata.operation == "artifacts.generate"
+        and metadata.commit_state is CommitState.REJECTED
+        and not error.unconfirmed
+    )
 
 
 def _normalized_rpc_code(exc: RPCError) -> int | None:

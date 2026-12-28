@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 import pytest
 
 from notebooklm._web.sources import WebSourcesAPI
@@ -805,6 +806,14 @@ class TestStartResumableUpload:
 # =============================================================================
 
 
+def _successful_finalize_response() -> httpx.Response:
+    return httpx.Response(
+        200,
+        headers={"x-goog-upload-status": "final"},
+        request=httpx.Request("POST", "https://notebooklm.google.com/upload/_/"),
+    )
+
+
 class TestUploadFileStreaming:
     """Tests for streaming file upload."""
 
@@ -813,7 +822,7 @@ class TestUploadFileStreaming:
         """Test successful streaming file upload."""
         test_file = tmp_path / "test.txt"
         test_file.write_bytes(b"file content here")
-        mock_response = MagicMock()
+        mock_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -836,7 +845,7 @@ class TestUploadFileStreaming:
         """Test that streaming upload includes correct headers."""
         test_file = tmp_path / "test.txt"
         test_file.write_bytes(b"content")
-        mock_response = MagicMock()
+        mock_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -868,7 +877,7 @@ class TestUploadFileStreaming:
         mock_core.auth.account_email = "user+test@example.com"
         test_file = tmp_path / "test.txt"
         test_file.write_bytes(b"content")
-        mock_response = MagicMock()
+        mock_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -915,7 +924,7 @@ class TestUploadFileStreaming:
         test_file = tmp_path / "test.txt"
         test_content = b"This is my file content"
         test_file.write_bytes(test_content)
-        mock_response = MagicMock()
+        mock_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -984,7 +993,7 @@ class TestAddFile:
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
 
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1019,7 +1028,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1048,7 +1057,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1080,7 +1089,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1114,7 +1123,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1170,7 +1179,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1231,7 +1240,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1288,7 +1297,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1337,7 +1346,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1374,7 +1383,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1409,7 +1418,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1454,7 +1463,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1505,7 +1514,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1569,7 +1578,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1615,7 +1624,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()
@@ -1667,7 +1676,7 @@ class TestAddFile:
         mock_start_response.headers = {
             "x-goog-upload-url": "https://notebooklm.google.com/upload/_/?upload_id=session"
         }
-        mock_upload_response = MagicMock()
+        mock_upload_response = _successful_finalize_response()
 
         with patch("httpx.AsyncClient") as mock_client_cls:
             mock_client = AsyncMock()

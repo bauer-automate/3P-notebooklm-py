@@ -214,8 +214,9 @@ jobs:
         # those cells back to the full routine selector below. The complete
         # 12-cell product remains in nightly-checks.yml until the observation
         # criteria in the optimization plan have been met.
+        # Playwright 1.57 does not support Ubuntu 26.04; pin the browser cell.
         include:
-        - os: ubuntu-latest
+        - os: ubuntu-24.04
           python-version: "3.12"
           canonical: true
           windows_playwright: false

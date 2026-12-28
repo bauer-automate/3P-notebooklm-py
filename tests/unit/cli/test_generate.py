@@ -2,7 +2,9 @@
 
 import asyncio
 import importlib
+import inspect
 import json
+from functools import partial
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,10 +14,15 @@ import notebooklm.auth as auth_module
 from notebooklm._app.generate_retry import (
     GenerationOutcome,
 )
+from notebooklm._artifacts import ArtifactsAPI
+from notebooklm._idempotency import attach_operation_metadata
 from notebooklm.cli import helpers as helpers_module
 from notebooklm.cli.polling_ui import status_with_elapsed
+from notebooklm.exceptions import RPCError
 from notebooklm.notebooklm_cli import cli
+from notebooklm.outcomes import CommitState, OperationMetadata, RecoveryAction
 from notebooklm.rpc.types import QuizQuestionType, ReportFormat
+from tests._fixtures.fake_core import declared_noop_operation_scope
 
 from .conftest import create_mock_client, inject_client, mind_map_result
 
@@ -29,6 +36,13 @@ polling_ui_module = importlib.import_module("notebooklm.cli.polling_ui")
 
 @pytest.fixture
 def runner():
+    return CliRunner()
+
+
+@pytest.fixture
+def split_stream_runner():
+    if "mix_stderr" in inspect.signature(CliRunner).parameters:
+        return CliRunner(mix_stderr=False)
     return CliRunner()
 
 
@@ -82,7 +96,7 @@ class TestGenerateStandardTypes:
         ids=[case[0] for case in _STANDARD_GENERATE_CASES],
     )
     def test_generate_standard_type(
-        self, runner, mock_auth, output_mode, cmd, method, task_id, extra_args
+        self, split_stream_runner, mock_auth, output_mode, cmd, method, task_id, extra_args
     ):
         mock_client = create_mock_client()
         setattr(
@@ -97,13 +111,94 @@ class TestGenerateStandardTypes:
             auth_module, "fetch_tokens_with_domains", new_callable=AsyncMock
         ) as mock_fetch:
             mock_fetch.return_value = ("csrf", "session")
-            result = runner.invoke(cli, args, obj=inject_client(mock_client))
+            result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
         assert result.exit_code == 0, result.output
         if output_mode == "json":
-            data = json.loads(result.output)
+            data = json.loads(result.stdout)
             assert data["task_id"] == task_id
         else:
             assert task_id in result.output or "Started" in result.output
+
+
+def test_generate_data_table_cli_surfaces_sdk_warning(
+    split_stream_runner, mock_auth, mock_fetch_tokens
+):
+    mock_client = create_mock_client()
+    artifacts = mock_client.artifacts
+    artifacts._operation_scope = declared_noop_operation_scope
+    artifacts._resolve_language.return_value = "en"
+    artifacts._resolve_source_ids = AsyncMock(return_value=["src_123"])
+    artifacts._create_artifact = AsyncMock(
+        return_value={"task_id": "table_123", "status": "pending"}
+    )
+    artifacts.generate_data_table = partial(ArtifactsAPI.generate_data_table, artifacts)
+
+    with pytest.warns(UserWarning, match="Studio no longer supports creating new Data Tables"):
+        result = split_stream_runner.invoke(
+            cli,
+            ["generate", "data-table", "Compare sources", "-n", "nb_123", "--json"],
+            obj=inject_client(mock_client),
+        )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["task_id"] == "table_123"
+
+
+@pytest.mark.parametrize(
+    ("command", "rpc_code", "commit_state", "json_output", "show_workaround"),
+    [
+        ("data-table", 3, CommitState.REJECTED, True, True),
+        ("data-table", "3", CommitState.REJECTED, False, True),
+        ("data-table", 3, CommitState.UNKNOWN, True, False),
+        ("data-table", 7, CommitState.REJECTED, True, False),
+        ("quiz", 3, CommitState.REJECTED, True, False),
+    ],
+)
+def test_generate_data_table_rejection_guidance(
+    split_stream_runner,
+    mock_auth,
+    mock_fetch_tokens,
+    command,
+    rpc_code,
+    commit_state,
+    json_output,
+    show_workaround,
+):
+    recovery_action = (
+        RecoveryAction.INSPECT_AND_RECONCILE
+        if commit_state is CommitState.UNKNOWN
+        else RecoveryAction.NONE
+    )
+    error = attach_operation_metadata(
+        RPCError("The server rejected this request.", rpc_code=rpc_code),
+        OperationMetadata(
+            operation="artifacts.generate",
+            commit_state=commit_state,
+            recovery_action=recovery_action,
+        ),
+    )
+    mock_client = create_mock_client()
+    generate = AsyncMock(side_effect=error)
+    setattr(mock_client.artifacts, f"generate_{command.replace('-', '_')}", generate)
+    args = ["generate", command, "List the records", "-n", "nb_123"]
+    if json_output:
+        args.append("--json")
+    result = split_stream_runner.invoke(cli, args, obj=inject_client(mock_client))
+
+    assert result.exit_code == 1, result.output
+    generate.assert_awaited_once()
+    assert "The server rejected this request." in result.stdout + result.stderr
+    if json_output:
+        data = json.loads(result.stdout)
+        assert data["commit_state"] == commit_state.value
+        assert data["recovery_action"] == recovery_action.value
+        assert data["code"] == (
+            "UNCONFIRMED_WRITE" if commit_state is CommitState.UNKNOWN else "NOTEBOOKLM_ERROR"
+        )
+        guidance = data.get("hint", "")
+    else:
+        guidance = result.stderr
+    assert ("notebooklm ask" in guidance) is show_workaround
 
 
 # =============================================================================
@@ -1429,9 +1524,16 @@ class TestOutputGenerationOutcomeDirect:
             url="https://example.com/audio.mp3",
         )
         with patch.object(self.generate_module, "json_output_response") as mock_json:
-            self.generate_module._output_generation_outcome(outcome, json_output=True)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=True, notebook_id="nb_123"
+            )
         mock_json.assert_called_once_with(
-            {"task_id": "task_123", "status": "completed", "url": "https://example.com/audio.mp3"}
+            {
+                "task_id": "task_123",
+                "notebook_id": "nb_123",
+                "status": "completed",
+                "url": "https://example.com/audio.mp3",
+            }
         )
 
     def test_json_failed(self):
@@ -1441,7 +1543,9 @@ class TestOutputGenerationOutcomeDirect:
             pytest.raises(SystemExit),
         ):
             mock_err.side_effect = SystemExit(1)
-            self.generate_module._output_generation_outcome(outcome, json_output=True)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=True, notebook_id="nb_123"
+            )
         mock_err.assert_called_once_with("Something went wrong", "GENERATION_FAILED", True, 1)
 
     def test_json_failed_no_error_message(self):
@@ -1451,14 +1555,20 @@ class TestOutputGenerationOutcomeDirect:
             pytest.raises(SystemExit),
         ):
             mock_err.side_effect = SystemExit(1)
-            self.generate_module._output_generation_outcome(outcome, json_output=True)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=True, notebook_id="nb_123"
+            )
         mock_err.assert_called_once_with("Audio generation failed", "GENERATION_FAILED", True, 1)
 
     def test_json_pending_with_task_id(self):
         outcome = GenerationOutcome(status="pending", kind="audio", task_id="task_456")
         with patch.object(self.generate_module, "json_output_response") as mock_json:
-            self.generate_module._output_generation_outcome(outcome, json_output=True)
-        mock_json.assert_called_once_with({"task_id": "task_456", "status": "pending"})
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=True, notebook_id="nb_123"
+            )
+        mock_json.assert_called_once_with(
+            {"task_id": "task_456", "notebook_id": "nb_123", "status": "pending"}
+        )
 
     def test_text_completed_with_url(self):
         outcome = GenerationOutcome(
@@ -1468,7 +1578,9 @@ class TestOutputGenerationOutcomeDirect:
             url="https://example.com/audio.mp3",
         )
         with patch.object(self.generate_module, "console") as mock_console:
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
         mock_console.print.assert_called_once_with(
             "[green]Audio ready:[/green] https://example.com/audio.mp3"
         )
@@ -1476,7 +1588,9 @@ class TestOutputGenerationOutcomeDirect:
     def test_text_completed_without_url(self):
         outcome = GenerationOutcome(status="completed", kind="audio", task_id="task_123")
         with patch.object(self.generate_module, "console") as mock_console:
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
         mock_console.print.assert_called_once_with("[green]Audio ready[/green]")
 
     def test_text_failed(self):
@@ -1486,7 +1600,9 @@ class TestOutputGenerationOutcomeDirect:
             pytest.raises(SystemExit),
         ):
             mock_err.side_effect = SystemExit(1)
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
         mock_err.assert_called_once_with("Transcription error", "GENERATION_FAILED", False, 1)
 
     def test_text_failed_no_error_message(self):
@@ -1496,20 +1612,28 @@ class TestOutputGenerationOutcomeDirect:
             pytest.raises(SystemExit),
         ):
             mock_err.side_effect = SystemExit(1)
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
         mock_err.assert_called_once_with("Audio generation failed", "GENERATION_FAILED", False, 1)
 
     def test_text_pending_with_task_id(self):
         outcome = GenerationOutcome(status="pending", kind="audio", task_id="task_789")
         with patch.object(self.generate_module, "console") as mock_console:
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
-        mock_console.print.assert_called_once_with("[yellow]Started:[/yellow] task_789")
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
+        mock_console.print.assert_called_once_with(
+            "[yellow]Started:[/yellow] task_789 (notebook nb_123)"
+        )
 
     def test_text_pending_without_task_id_shows_raw_status(self):
         raw_status = object()
         outcome = GenerationOutcome(status="pending", kind="audio", raw_status=raw_status)
         with patch.object(self.generate_module, "console") as mock_console:
-            self.generate_module._output_generation_outcome(outcome, json_output=False)
+            self.generate_module._output_generation_outcome(
+                outcome, json_output=False, notebook_id="nb_123"
+            )
         mock_console.print.assert_called_once()
         call_args = mock_console.print.call_args[0][0]
         assert "[yellow]Started:[/yellow]" in call_args
@@ -2042,7 +2166,7 @@ class TestStatusWithElapsed:
 class TestGenerateWaitSigintResumeHint:
     """Ctrl-C during ``generate <kind> --wait`` surfaces the resume hint.
     The hint follows the canonical phrasing
-    ``Cancelled. Resume with: notebooklm artifact poll <task_id>``
+    ``Cancelled. Resume with: notebooklm artifact poll <task_id> -n <notebook_id>``
     and the process exits 130. This guards against the prior regression
     where Ctrl-C during a 30-min cinematic-video wait dumped a Python
     KeyboardInterrupt traceback with no actionable next step.
@@ -2082,8 +2206,8 @@ class TestGenerateWaitSigintResumeHint:
         # hint. Hard-coded here so any drift in the user-visible string is
         # caught at this layer, not by a downstream user.
         combined = result.output + (result.stderr if result.stderr_bytes else "")
-        assert "Cancelled. Resume with: notebooklm artifact poll task_sigint_1" in combined, (
-            f"expected resume hint with task_id; got: {combined!r}"
+        assert (
+            "Cancelled. Resume with: notebooklm artifact poll task_sigint_1 -n nb_123" in combined
         )
 
     def test_generate_audio_wait_sigint_json_emits_cancelled_envelope(self, runner, mock_auth):
@@ -2118,7 +2242,9 @@ class TestGenerateWaitSigintResumeHint:
         assert '"code": "CANCELLED"' in result.output, (
             f"expected CANCELLED envelope on stdout under --json; got: {result.output!r}"
         )
-        assert "notebooklm artifact poll task_sigint_json" in result.output
+        assert json.loads(result.stdout)["resume_hint"] == (
+            "notebooklm artifact poll task_sigint_json -n nb_123"
+        )
 
     def test_status_with_elapsed_propagates_keyboardinterrupt_when_no_resume_hint(self):
         """Without ``resume_hint``, KeyboardInterrupt propagates to the generic handler.
@@ -2319,9 +2445,14 @@ def test_generate_later_reports_scheduled(runner, monkeypatch, json_output, kind
     assert getattr(client.artifacts, method_name).await_args.kwargs["later"] is True
     client.artifacts.wait_for_completion.assert_not_called()
     if json_output:
-        assert json.loads(result.output) == {"task_id": "deferred-audio", "status": "scheduled"}
+        assert json.loads(result.output) == {
+            "task_id": "deferred-audio",
+            "notebook_id": "nb_123",
+            "status": "scheduled",
+        }
     else:
         assert "Scheduled:" in result.output
+        assert "nb_123" in result.output
         assert "Started:" not in result.output
 
 
